@@ -3,6 +3,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- `{{ ... }}` output tags can now span multiple lines.
+
 ## 1.9.2 (2026-08-16)
 
 ### Performance
