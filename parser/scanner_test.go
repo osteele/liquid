@@ -20,6 +20,8 @@ var scannerCountTests = []struct {
 	{`{{ expr arg }}`, 1},
 	{`{{ expr }}{{ expr }}`, 2},
 	{`{{ expr arg }}{{ expr arg }}`, 2},
+	{"{{ expr\n  | filter }}", 1},
+	{"{{ expr\n  | filter }}{{ expr }}", 2},
 }
 
 func TestScan(t *testing.T) {
@@ -58,6 +60,11 @@ func TestScan(t *testing.T) {
 
 	tokens = scan("pre{% tag args %}mid{{ object }}post")
 	require.Equal(t, `[TextTokenType{"pre"} TagTokenType{Tag:"tag", Args:"args"} TextTokenType{"mid"} ObjTokenType{"object"} TextTokenType{"post"}]`, fmt.Sprint(tokens))
+
+	tokens = scan("{{\n  expr\n  | filter: 'a'\n}}")
+	require.Len(t, tokens, 1)
+	require.Equal(t, ObjTokenType, tokens[0].Type)
+	require.Equal(t, "expr\n  | filter: 'a'", tokens[0].Args)
 
 	for i, test := range scannerCountTests {
 		t.Run(fmt.Sprintf("%02d", i), func(t *testing.T) {

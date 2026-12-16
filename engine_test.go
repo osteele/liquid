@@ -53,6 +53,31 @@ func TestEngine_ParseAndRenderString(t *testing.T) {
 	}
 }
 
+func TestEngine_ParseAndRenderString_multilineOutput(t *testing.T) {
+	engine := NewEngine()
+	bindings := map[string]any{"foo": map[string]any{"bar": 42}, "name": "ada"}
+
+	tests := []struct{ in, expected string }{
+		{"{{ foo\n  .bar }}", "42"},
+		{"{{\n  name\n  | upcase\n  | append: '!'\n}}", "ADA!"},
+		{"{{ name | append: 'a\nb' }}", "adaa\nb"},
+		{"{{ (1..\n3) | join: '#' }}", "1#2#3"},
+		{"{{- name\n -}} !", "ada!"},
+		{"{{ name\n}}\n{{ name }}", "ada\nada"},
+	}
+	for i, test := range tests {
+		t.Run(strconv.Itoa(i+1), func(t *testing.T) {
+			out, err := engine.ParseAndRenderString(test.in, bindings)
+			require.NoErrorf(t, err, test.in)
+			require.Equalf(t, test.expected, out, test.in)
+		})
+	}
+
+	// Two expressions on separate lines are still a syntax error.
+	_, err := engine.ParseAndRenderString("{{ foo\n  name }}", bindings)
+	require.Error(t, err)
+}
+
 func TestBasicEngine_ParseAndRenderString(t *testing.T) {
 	engine := NewBasicEngine()
 
