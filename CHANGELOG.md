@@ -3,6 +3,12 @@
 
 ## Unreleased
 
+### Fixed
+
+- Recognize `blank` and `empty` as keywords on either side of `==` and `!=`
+  (#153). They take precedence over bindings with the same names in these
+  comparisons. Output and property lookups still use the bindings.
+
 ## 1.9.2 (2026-08-16)
 
 ### Performance

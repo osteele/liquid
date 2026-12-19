@@ -1,8 +1,58 @@
 package expressions
 
 import (
+	"reflect"
+	"strings"
+
 	"github.com/osteele/liquid/values"
 )
+
+// Only a bare identifier used with == or != can be a comparison
+// keyword. Keep the normal evaluator for properties, filters and output.
+type operand struct {
+	eval valueFn
+	test func(any) bool
+}
+
+func identifierOperand(name string) operand {
+	op := operand{eval: func(ctx Context) values.Value { return values.ValueOf(ctx.Get(name)) }}
+	switch name {
+	case "blank":
+		op.test = isBlank
+	case "empty":
+		op.test = isEmpty
+	}
+	return op
+}
+
+func makeEqualityExpr(a, b operand, negate bool) valueFn {
+	return func(ctx Context) values.Value {
+		var equal bool
+		switch {
+		case a.test != nil:
+			equal = b.test == nil && a.test(b.eval(ctx).Interface())
+		case b.test != nil:
+			equal = b.test(a.eval(ctx).Interface())
+		default:
+			equal = a.eval(ctx).Equal(b.eval(ctx))
+		}
+		return values.ValueOf(equal != negate)
+	}
+}
+
+func isBlank(v any) bool {
+	r := reflect.ValueOf(v)
+	if r.Kind() == reflect.String {
+		// Liquid uses Ruby's \s, which matches ASCII whitespace.
+		return strings.Trim(r.String(), " \t\r\n\f\v") == ""
+	}
+	return v == nil || values.IsEmpty(v)
+}
+
+func isEmpty(v any) bool {
+	// The default filter treats false as empty, but the literal does not.
+	return reflect.ValueOf(v).Kind() != reflect.Bool && values.IsEmpty(v)
+}
 
 func makeRangeExpr(startFn, endFn func(Context) values.Value) func(Context) values.Value {
 	return func(ctx Context) values.Value {

@@ -21,6 +21,7 @@ func init() {
 type yySymType struct {
 	yys           int
 	name          string
+	operand       operand
 	val           any
 	f             func(Context) values.Value
 	s             string
@@ -540,13 +541,13 @@ yydefault:
 
 	case 1:
 		yyDollar = yyS[yypt-2 : yypt+1]
-//line expressions.y:45
+//line expressions.y:47
 		{
 			yylex.(*lexer).val = yyDollar[1].f
 		}
 	case 2:
 		yyDollar = yyS[yypt-5 : yypt+1]
-//line expressions.y:46
+//line expressions.y:48
 		{
 			path := yyDollar[2].ss
 			var variable string
@@ -557,99 +558,99 @@ yydefault:
 		}
 	case 3:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:54
+//line expressions.y:56
 		{
 			yylex.(*lexer).Cycle = yyDollar[2].cycle
 		}
 	case 4:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:55
+//line expressions.y:57
 		{
 			yylex.(*lexer).Loop = yyDollar[2].loop
 		}
 	case 5:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:56
+//line expressions.y:58
 		{
 			yylex.(*lexer).When = When{yyDollar[2].exprs}
 		}
 	case 6:
 		yyDollar = yyS[yypt-1 : yypt+1]
-//line expressions.y:60
+//line expressions.y:62
 		{
 			yyVAL.ss = []string{yyDollar[1].name}
 		}
 	case 7:
 		yyDollar = yyS[yypt-2 : yypt+1]
-//line expressions.y:61
+//line expressions.y:63
 		{
 			yyVAL.ss = []string{yyDollar[1].name, yyDollar[2].name}
 		}
 	case 8:
 		yyDollar = yyS[yypt-2 : yypt+1]
-//line expressions.y:62
+//line expressions.y:64
 		{
 			yyVAL.ss = append(yyDollar[1].ss, yyDollar[2].name)
 		}
 	case 9:
 		yyDollar = yyS[yypt-2 : yypt+1]
-//line expressions.y:65
+//line expressions.y:67
 		{
 			yyVAL.cycle = yyDollar[2].cyclefn(yyDollar[1].s)
 		}
 	case 10:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:68
+//line expressions.y:70
 		{
 			h, t := yyDollar[2].s, yyDollar[3].ss
 			yyVAL.cyclefn = func(g string) Cycle { return Cycle{g, append([]string{h}, t...)} }
 		}
 	case 11:
 		yyDollar = yyS[yypt-1 : yypt+1]
-//line expressions.y:72
+//line expressions.y:74
 		{
 			vals := yyDollar[1].ss
 			yyVAL.cyclefn = func(h string) Cycle { return Cycle{Values: append([]string{h}, vals...)} }
 		}
 	case 12:
 		yyDollar = yyS[yypt-0 : yypt+1]
-//line expressions.y:79
+//line expressions.y:81
 		{
 			yyVAL.ss = []string{}
 		}
 	case 13:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:80
+//line expressions.y:82
 		{
 			yyVAL.ss = append([]string{yyDollar[2].s}, yyDollar[3].ss...)
 		}
 	case 14:
 		yyDollar = yyS[yypt-2 : yypt+1]
-//line expressions.y:83
+//line expressions.y:85
 		{
-			yyVAL.exprs = append([]Expression{&expression{yyDollar[1].f}}, yyDollar[2].exprs...)
+			yyVAL.exprs = append([]Expression{&expression{yyDollar[1].operand.eval}}, yyDollar[2].exprs...)
 		}
 	case 15:
 		yyDollar = yyS[yypt-0 : yypt+1]
-//line expressions.y:85
+//line expressions.y:87
 		{
 			yyVAL.exprs = []Expression{}
 		}
 	case 16:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:86
+//line expressions.y:88
 		{
-			yyVAL.exprs = append([]Expression{&expression{yyDollar[2].f}}, yyDollar[3].exprs...)
+			yyVAL.exprs = append([]Expression{&expression{yyDollar[2].operand.eval}}, yyDollar[3].exprs...)
 		}
 	case 17:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:87
+//line expressions.y:89
 		{
-			yyVAL.exprs = append([]Expression{&expression{yyDollar[2].f}}, yyDollar[3].exprs...)
+			yyVAL.exprs = append([]Expression{&expression{yyDollar[2].operand.eval}}, yyDollar[3].exprs...)
 		}
 	case 18:
 		yyDollar = yyS[yypt-1 : yypt+1]
-//line expressions.y:90
+//line expressions.y:92
 		{
 			s, ok := yyDollar[1].val.(string)
 			if !ok {
@@ -659,20 +660,20 @@ yydefault:
 		}
 	case 19:
 		yyDollar = yyS[yypt-4 : yypt+1]
-//line expressions.y:98
+//line expressions.y:100
 		{
 			name, expr, mods := yyDollar[1].name, yyDollar[3].f, yyDollar[4].loopmods
 			yyVAL.loop = Loop{mods, name, &expression{expr}}
 		}
 	case 20:
 		yyDollar = yyS[yypt-0 : yypt+1]
-//line expressions.y:104
+//line expressions.y:106
 		{
 			yyVAL.loopmods = loopModifiers{}
 		}
 	case 21:
 		yyDollar = yyS[yypt-2 : yypt+1]
-//line expressions.y:105
+//line expressions.y:107
 		{
 			switch yyDollar[2].name {
 			case "reversed":
@@ -684,15 +685,15 @@ yydefault:
 		}
 	case 22:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:114
+//line expressions.y:116
 		{
 			switch yyDollar[2].name {
 			case "cols":
-				yyDollar[1].loopmods.Cols = &expression{yyDollar[3].f}
+				yyDollar[1].loopmods.Cols = &expression{yyDollar[3].operand.eval}
 			case "limit":
-				yyDollar[1].loopmods.Limit = &expression{yyDollar[3].f}
+				yyDollar[1].loopmods.Limit = &expression{yyDollar[3].operand.eval}
 			case "offset":
-				yyDollar[1].loopmods.Offset = &expression{yyDollar[3].f}
+				yyDollar[1].loopmods.Offset = &expression{yyDollar[3].operand.eval}
 			default:
 				panic(SyntaxError(fmt.Sprintf("undefined loop modifier %q", yyDollar[2].name)))
 			}
@@ -700,99 +701,96 @@ yydefault:
 		}
 	case 23:
 		yyDollar = yyS[yypt-1 : yypt+1]
-//line expressions.y:130
+//line expressions.y:132
 		{
 			val := values.ValueOf(yyDollar[1].val)
-			yyVAL.f = func(Context) values.Value { return val }
+			yyVAL.operand = operand{eval: func(Context) values.Value { return val }}
 		}
 	case 24:
 		yyDollar = yyS[yypt-1 : yypt+1]
-//line expressions.y:131
+//line expressions.y:133
 		{
-			name := yyDollar[1].name
-			yyVAL.f = func(ctx Context) values.Value { return values.ValueOf(ctx.Get(name)) }
+			yyVAL.operand = identifierOperand(yyDollar[1].name)
 		}
 	case 25:
 		yyDollar = yyS[yypt-2 : yypt+1]
-//line expressions.y:132
+//line expressions.y:134
 		{
-			yyVAL.f = makeObjectPropertyExpr(yyDollar[1].f, yyDollar[2].name)
+			yyVAL.operand = operand{eval: makeObjectPropertyExpr(yyDollar[1].operand.eval, yyDollar[2].name)}
 		}
 	case 26:
 		yyDollar = yyS[yypt-4 : yypt+1]
-//line expressions.y:133
+//line expressions.y:135
 		{
-			yyVAL.f = makeIndexExpr(yyDollar[1].f, yyDollar[3].f)
+			yyVAL.operand = operand{eval: makeIndexExpr(yyDollar[1].operand.eval, yyDollar[3].operand.eval)}
 		}
 	case 27:
 		yyDollar = yyS[yypt-5 : yypt+1]
-//line expressions.y:134
+//line expressions.y:136
 		{
-			yyVAL.f = makeRangeExpr(yyDollar[2].f, yyDollar[4].f)
+			yyVAL.operand = operand{eval: makeRangeExpr(yyDollar[2].operand.eval, yyDollar[4].operand.eval)}
 		}
 	case 28:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:135
+//line expressions.y:137
 		{
-			yyVAL.f = yyDollar[2].f
+			yyVAL.operand = operand{eval: yyDollar[2].f}
+		}
+	case 29:
+		yyDollar = yyS[yypt-1 : yypt+1]
+//line expressions.y:141
+		{
+			yyVAL.f = yyDollar[1].operand.eval
 		}
 	case 30:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:140
+//line expressions.y:142
 		{
 			yyVAL.f = makeFilter(yyDollar[1].f, yyDollar[3].name, nil)
 		}
 	case 31:
 		yyDollar = yyS[yypt-4 : yypt+1]
-//line expressions.y:141
+//line expressions.y:143
 		{
 			yyVAL.f = makeFilter(yyDollar[1].f, yyDollar[3].name, yyDollar[4].filter_params)
 		}
 	case 32:
 		yyDollar = yyS[yypt-1 : yypt+1]
-//line expressions.y:145
+//line expressions.y:147
 		{
-			yyVAL.filter_params = &filterArgs{positional: []valueFn{yyDollar[1].f}}
+			yyVAL.filter_params = &filterArgs{positional: []valueFn{yyDollar[1].operand.eval}}
 		}
 	case 33:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:147
+//line expressions.y:149
 		{
-			yyDollar[1].filter_params.positional = append(yyDollar[1].filter_params.positional, yyDollar[3].f)
+			yyDollar[1].filter_params.positional = append(yyDollar[1].filter_params.positional, yyDollar[3].operand.eval)
 			yyVAL.filter_params = yyDollar[1].filter_params
 		}
 	case 34:
 		yyDollar = yyS[yypt-4 : yypt+1]
-//line expressions.y:149
+//line expressions.y:151
 		{
-			yyDollar[1].filter_params.keyword = append(yyDollar[1].filter_params.keyword, keywordArg{yyDollar[3].name, yyDollar[4].f})
+			yyDollar[1].filter_params.keyword = append(yyDollar[1].filter_params.keyword, keywordArg{yyDollar[3].name, yyDollar[4].operand.eval})
 			yyVAL.filter_params = yyDollar[1].filter_params
 		}
 	case 36:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:153
+//line expressions.y:155
 		{
-			fa, fb := yyDollar[1].f, yyDollar[3].f
-			yyVAL.f = func(ctx Context) values.Value {
-				a, b := fa(ctx), fb(ctx)
-				return values.ValueOf(a.Equal(b))
-			}
+			yyVAL.f = makeEqualityExpr(yyDollar[1].operand, yyDollar[3].operand, false)
 		}
 	case 37:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:160
+//line expressions.y:156
 		{
-			fa, fb := yyDollar[1].f, yyDollar[3].f
-			yyVAL.f = func(ctx Context) values.Value {
-				a, b := fa(ctx), fb(ctx)
-				return values.ValueOf(!a.Equal(b))
-			}
+			yyVAL.f = makeEqualityExpr(yyDollar[1].operand, yyDollar[3].operand, true)
 		}
 	case 38:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:167
+//line expressions.y:157
 		{
-			fa, fb := yyDollar[1].f, yyDollar[3].f
+			fa, fb := yyDollar[1].operand.eval, yyDollar[3].operand.eval
 			yyVAL.f = func(ctx Context) values.Value {
 				a, b := fa(ctx), fb(ctx)
 				return values.ValueOf(b.Less(a))
@@ -800,9 +798,9 @@ yydefault:
 		}
 	case 39:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:174
+//line expressions.y:164
 		{
-			fa, fb := yyDollar[1].f, yyDollar[3].f
+			fa, fb := yyDollar[1].operand.eval, yyDollar[3].operand.eval
 			yyVAL.f = func(ctx Context) values.Value {
 				a, b := fa(ctx), fb(ctx)
 				return values.ValueOf(a.Less(b))
@@ -810,9 +808,9 @@ yydefault:
 		}
 	case 40:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:181
+//line expressions.y:171
 		{
-			fa, fb := yyDollar[1].f, yyDollar[3].f
+			fa, fb := yyDollar[1].operand.eval, yyDollar[3].operand.eval
 			yyVAL.f = func(ctx Context) values.Value {
 				a, b := fa(ctx), fb(ctx)
 				return values.ValueOf(b.Less(a) || a.Equal(b))
@@ -820,9 +818,9 @@ yydefault:
 		}
 	case 41:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:188
+//line expressions.y:178
 		{
-			fa, fb := yyDollar[1].f, yyDollar[3].f
+			fa, fb := yyDollar[1].operand.eval, yyDollar[3].operand.eval
 			yyVAL.f = func(ctx Context) values.Value {
 				a, b := fa(ctx), fb(ctx)
 				return values.ValueOf(a.Less(b) || a.Equal(b))
@@ -830,13 +828,13 @@ yydefault:
 		}
 	case 42:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:195
+//line expressions.y:185
 		{
-			yyVAL.f = makeContainsExpr(yyDollar[1].f, yyDollar[3].f)
+			yyVAL.f = makeContainsExpr(yyDollar[1].operand.eval, yyDollar[3].operand.eval)
 		}
 	case 44:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:200
+//line expressions.y:190
 		{
 			fa, fb := yyDollar[1].f, yyDollar[3].f
 			yyVAL.f = func(ctx Context) values.Value {
@@ -845,7 +843,7 @@ yydefault:
 		}
 	case 45:
 		yyDollar = yyS[yypt-3 : yypt+1]
-//line expressions.y:206
+//line expressions.y:196
 		{
 			fa, fb := yyDollar[1].f, yyDollar[3].f
 			yyVAL.f = func(ctx Context) values.Value {

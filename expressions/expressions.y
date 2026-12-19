@@ -14,6 +14,7 @@ func init() {
 %}
 %union {
    name     string
+   operand  operand
    val      any
    f        func(Context) values.Value
    s        string
@@ -25,7 +26,8 @@ func init() {
    loopmods loopModifiers
    filter_params *filterArgs
 }
-%type<f> expr rel filtered cond
+%type<operand> expr
+%type<f> rel filtered cond
 %type<filter_params> filter_params
 %type<exprs> exprs expr2
 %type<cycle> cycle
@@ -80,11 +82,11 @@ cycle3:
 | ',' string cycle3 { $$ = append([]string{$2}, $3...) }
 ;
 
-exprs: expr expr2 { $$ = append([]Expression{&expression{$1}}, $2...) } ;
+exprs: expr expr2 { $$ = append([]Expression{&expression{$1.eval}}, $2...) } ;
 expr2:
   /* empty */    { $$ = []Expression{} }
-| ',' expr expr2 { $$ = append([]Expression{&expression{$2}}, $3...) }
-| OR expr expr2  { $$ = append([]Expression{&expression{$2}}, $3...) }
+| ',' expr expr2 { $$ = append([]Expression{&expression{$2.eval}}, $3...) }
+| OR expr expr2  { $$ = append([]Expression{&expression{$2.eval}}, $3...) }
 ;
 
 string: LITERAL {
@@ -114,11 +116,11 @@ loop_modifiers: /* empty */ { $$ = loopModifiers{} }
 | loop_modifiers KEYWORD expr {
     switch $2 {
 	case "cols":
-		$1.Cols = &expression{$3}
+		$1.Cols = &expression{$3.eval}
 	case "limit":
-		$1.Limit = &expression{$3}
+		$1.Limit = &expression{$3.eval}
 	case "offset":
-		$1.Offset = &expression{$3}
+		$1.Offset = &expression{$3.eval}
 	default:
 		panic(SyntaxError(fmt.Sprintf("undefined loop modifier %q", $2)))
 	}
@@ -127,72 +129,60 @@ loop_modifiers: /* empty */ { $$ = loopModifiers{} }
 ;
 
 expr:
-  LITERAL { val := values.ValueOf($1); $$ = func(Context) values.Value { return val } }
-| IDENTIFIER { name := $1; $$ = func(ctx Context) values.Value { return values.ValueOf(ctx.Get(name)) } }
-| expr PROPERTY { $$ = makeObjectPropertyExpr($1, $2) }
-| expr '[' expr ']' { $$ = makeIndexExpr($1, $3) }
-| '(' expr DOTDOT expr ')' { $$ = makeRangeExpr($2, $4) }
-| '(' cond ')' { $$ = $2 }
+  LITERAL { val := values.ValueOf($1); $$ = operand{eval: func(Context) values.Value { return val }} }
+| IDENTIFIER { $$ = identifierOperand($1) }
+| expr PROPERTY { $$ = operand{eval: makeObjectPropertyExpr($1.eval, $2)} }
+| expr '[' expr ']' { $$ = operand{eval: makeIndexExpr($1.eval, $3.eval)} }
+| '(' expr DOTDOT expr ')' { $$ = operand{eval: makeRangeExpr($2.eval, $4.eval)} }
+| '(' cond ')' { $$ = operand{eval: $2} }
 ;
 
 filtered:
-  expr
+  expr { $$ = $1.eval }
 | filtered '|' IDENTIFIER { $$ = makeFilter($1, $3, nil) }
 | filtered '|' KEYWORD filter_params { $$ = makeFilter($1, $3, $4) }
 ;
 
 filter_params:
-  expr { $$ = &filterArgs{positional: []valueFn{$1}} }
+  expr { $$ = &filterArgs{positional: []valueFn{$1.eval}} }
 | filter_params ',' expr
-  { $1.positional = append($1.positional, $3); $$ = $1 }
+  { $1.positional = append($1.positional, $3.eval); $$ = $1 }
 | filter_params ',' KEYWORD expr
-  { $1.keyword = append($1.keyword, keywordArg{$3, $4}); $$ = $1 }
+  { $1.keyword = append($1.keyword, keywordArg{$3, $4.eval}); $$ = $1 }
 
 rel:
   filtered
-| expr EQ expr {
-	fa, fb := $1, $3
-	$$ = func(ctx Context) values.Value {
-		a, b := fa(ctx), fb(ctx)
-		return values.ValueOf(a.Equal(b))
-	}
-}
-| expr NEQ expr {
-	fa, fb := $1, $3
-	$$ = func(ctx Context) values.Value {
-		a, b := fa(ctx), fb(ctx)
-		return values.ValueOf(!a.Equal(b))
-	}
-}
+| expr EQ expr  { $$ = makeEqualityExpr($1, $3, false) }
+| expr NEQ expr { $$ = makeEqualityExpr($1, $3, true) }
 | expr '>' expr {
-	fa, fb := $1, $3
+	fa, fb := $1.eval, $3.eval
 	$$ = func(ctx Context) values.Value {
 		a, b := fa(ctx), fb(ctx)
 		return values.ValueOf(b.Less(a))
 	}
 }
 | expr '<' expr {
-	fa, fb := $1, $3
+	fa, fb := $1.eval, $3.eval
 	$$ = func(ctx Context) values.Value {
 		a, b := fa(ctx), fb(ctx)
 		return values.ValueOf(a.Less(b))
 	}
 }
 | expr GE expr {
-	fa, fb := $1, $3
+	fa, fb := $1.eval, $3.eval
 	$$ = func(ctx Context) values.Value {
 		a, b := fa(ctx), fb(ctx)
 		return values.ValueOf(b.Less(a) || a.Equal(b))
 	}
 }
 | expr LE expr {
-	fa, fb := $1, $3
+	fa, fb := $1.eval, $3.eval
 	$$ = func(ctx Context) values.Value {
 		a, b := fa(ctx), fb(ctx)
 		return values.ValueOf(a.Less(b) || a.Equal(b))
 	}
 }
-| expr CONTAINS expr { $$ = makeContainsExpr($1, $3) }
+| expr CONTAINS expr { $$ = makeContainsExpr($1.eval, $3.eval) }
 ;
 
 cond:
