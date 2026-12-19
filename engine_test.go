@@ -329,3 +329,48 @@ func TestEngine_UnregisterTag(t *testing.T) {
 	_, err = engine.ParseAndRenderString(source, emptyBindings)
 	require.Error(t, err)
 }
+
+func TestBlankAndEmptyComparisons(t *testing.T) {
+	e := NewEngine()
+	e.StrictVariables()
+	const source = `{% if x != blank %}shown{% endif %}|` +
+		`{% if x == empty %}e{% endif %}|` +
+		`{% if blank == x %}b{% endif %}|` +
+		`{% if empty != x %}n{% endif %}`
+	for _, tc := range []struct {
+		x    any
+		want string
+	}{
+		{nil, "||b|n"},
+		{false, "||b|n"},
+		{"", "|e|b|"},
+		{" \t\r\n", "||b|n"},
+		{"\u00a0", "shown|||n"},
+		{[]string{}, "|e|b|"},
+		{map[string]int{}, "|e|b|"},
+		{[]string{""}, "shown|||n"},
+		{0, "shown|||n"},
+		{"text", "shown|||n"},
+	} {
+		got, err := e.ParseAndRenderString(source, Bindings{"x": tc.x})
+		require.NoError(t, err)
+		require.Equal(t, tc.want, got, "x = %#v", tc.x)
+	}
+}
+
+func TestComparisonKeywordScope(t *testing.T) {
+	e := NewEngine()
+	bindings := Bindings{"blank": "name", "item": map[string]string{"empty": "blank"}}
+	for _, tc := range []struct{ source, want string }{
+		{`{{ blank }}`, "name"},
+		{`{% if blank == "name" %}yes{% endif %}`, ""},
+		{`{% if item.empty == "blank" %}yes{% endif %}`, "yes"},
+		{`{% if missing == empty %}yes{% endif %}`, ""},
+		{`{% if missing == blank %}yes{% endif %}`, "yes"},
+		{`{% if blank == empty %}yes{% endif %}`, ""},
+	} {
+		got, err := e.ParseAndRenderString(tc.source, bindings)
+		require.NoError(t, err)
+		require.Equal(t, tc.want, got, tc.source)
+	}
+}
