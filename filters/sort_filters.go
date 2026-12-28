@@ -22,57 +22,38 @@ func sortFilter(array []any, key any) []any {
 	return result
 }
 
+// sortNaturalFilter sorts case-insensitively by string value. Like Shopify
+// Liquid, it puts nil values and maps without the key last.
 func sortNaturalFilter(array []any, key any) any {
 	result := make([]any, len(array))
 	copy(result, array)
 
-	switch {
-	case reflect.ValueOf(array).Len() == 0:
-	case key != nil:
-		sort.Sort(keySortable{result, func(m any) string {
-			rv := reflect.ValueOf(m)
-			if rv.Kind() != reflect.Map {
-				return ""
-			}
+	value := func(item any) any {
+		if key == nil {
+			return item
+		}
 
-			ev := rv.MapIndex(reflect.ValueOf(key))
-			if ev.CanInterface() {
-				if s, ok := ev.Interface().(string); ok {
-					return strings.ToLower(s)
-				}
-			}
+		rv := reflect.ValueOf(values.ToLiquid(item))
+		if rv.Kind() != reflect.Map || rv.Type().Key().Kind() != reflect.String {
+			return nil
+		}
 
-			return ""
-		}})
-	case reflect.TypeOf(array[0]).Kind() == reflect.String:
-		sort.Sort(keySortable{result, func(s any) string {
-			return strings.ToUpper(s.(string))
-		}})
+		ev := rv.MapIndex(reflect.ValueOf(fmt.Sprint(key)).Convert(rv.Type().Key()))
+		if !ev.IsValid() {
+			return nil
+		}
+
+		return ev.Interface()
 	}
 
+	sort.SliceStable(result, func(i, j int) bool {
+		a, b := value(result[i]), value(result[j])
+		if a == nil || b == nil {
+			return a != nil
+		}
+
+		return strings.ToLower(fmt.Sprint(a)) < strings.ToLower(fmt.Sprint(b))
+	})
+
 	return result
-}
-
-type keySortable struct {
-	slice []any
-	keyFn func(any) string
-}
-
-// Len is part of sort.Interface.
-func (s keySortable) Len() int {
-	return len(s.slice)
-}
-
-// Swap is part of sort.Interface.
-func (s keySortable) Swap(i, j int) {
-	a := s.slice
-	a[i], a[j] = a[j], a[i]
-}
-
-// Less is part of sort.Interface.
-func (s keySortable) Less(i, j int) bool {
-	k, sl := s.keyFn, s.slice
-	a, b := k(sl[i]), k(sl[j])
-
-	return a < b
 }

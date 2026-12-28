@@ -3,6 +3,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- The `sort_natural` filter no longer panics on `nil`, missing keys and values
+  that are not strings. `nil` values come last, as in Shopify Liquid.
+
 ## 1.9.2 (2026-08-16)
 
 ### Performance

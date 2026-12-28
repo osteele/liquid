@@ -55,7 +55,7 @@ func (sv structValue) PropertyValue(index Value) Value {
 	case structMethod:
 		return sv.invoke(sr.Method(property.index[0]))
 	case structField:
-		if st.Kind() == reflect.Ptr {
+		if st.Kind() == reflect.Pointer {
 			sr = sr.Elem()
 			if !sr.IsValid() {
 				return undefinedValue
@@ -97,7 +97,7 @@ func inspectStructProperty(typ reflect.Type, name string) structProperty {
 		return structProperty{kind: structMethod, index: []int{method.Index}}
 	}
 
-	if typ.Kind() == reflect.Ptr {
+	if typ.Kind() == reflect.Pointer {
 		typ = typ.Elem()
 	}
 

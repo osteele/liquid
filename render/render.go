@@ -185,7 +185,7 @@ func writeObject(w io.Writer, value any) error {
 		}
 
 		return nil
-	case reflect.Ptr:
+	case reflect.Pointer:
 		return writeObject(w, reflect.ValueOf(value).Elem())
 	default:
 		_, err := io.WriteString(w, fmt.Sprint(value))

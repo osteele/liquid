@@ -38,8 +38,8 @@ func Equal(a, b any) bool { //nolint: gocyclo
 		return ra.Convert(float64Type).Float() == rb.Convert(float64Type).Float()
 	case reflect.String:
 		return ra.String() == rb.String()
-	case reflect.Ptr:
-		if rb.Kind() == reflect.Ptr && (ra.IsNil() || rb.IsNil()) {
+	case reflect.Pointer:
+		if rb.Kind() == reflect.Pointer && (ra.IsNil() || rb.IsNil()) {
 			return ra.IsNil() == rb.IsNil()
 		}
 

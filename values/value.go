@@ -53,7 +53,7 @@ func ValueOf(value any) Value { //nolint: gocyclo
 	}
 
 	switch reflect.TypeOf(value).Kind() {
-	case reflect.Ptr:
+	case reflect.Pointer:
 		rv := reflect.ValueOf(value)
 		if rv.IsNil() {
 			return nilValue

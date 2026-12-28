@@ -72,6 +72,8 @@ var filterTests = []struct {
 
 	{`mixed_case_array | sort_natural | join`, "a B c"},
 	{`mixed_case_hash_values | sort_natural: 'key' | map: 'key' | join`, "a B c"},
+	{`mixed_array_with_nil | sort_natural | join: "-"`, "2-a-B"},
+	{`mixed_hash_values_with_nil | sort_natural: 'key' | map: 'id' | join`, "3 1 2 4"},
 
 	{`map_slice_has_nil | compact | join`, `a b`},
 	{`map_slice_2 | first`, `b`},
@@ -329,6 +331,13 @@ var filterTestBindings = map[string]any{
 		{"key": "c"},
 		{"key": "a"},
 		{"key": "B"},
+	},
+	"mixed_array_with_nil": []any{nil, "B", 2, "a"},
+	"mixed_hash_values_with_nil": []map[string]any{
+		{"id": 1, "key": "B"},
+		{"id": 2},
+		{"id": 3, "key": "a"},
+		{"id": 4, "key": nil},
 	},
 	"sort_prop": []map[string]any{
 		{"weight": 1},
