@@ -22,6 +22,13 @@ import (
 
 var errDivisionByZero = errors.New("division by zero")
 
+// The patterns of Shopify Liquid's strip_html. Scripts, styles and comments are
+// removed with their content, and all of them may span several lines.
+var (
+	htmlBlocks = regexp.MustCompile(`(?s)<script.*?</script>|<!--.*?-->|<style.*?</style>`)
+	htmlTags   = regexp.MustCompile(`(?s)<.*?>`)
+)
+
 // A FilterDictionary holds filters.
 type FilterDictionary interface {
 	AddFilter(string, any)
@@ -423,8 +430,7 @@ func AddStandardFilters(fd FilterDictionary) { //nolint: gocyclo
 	})
 	fd.AddFilter("split", splitFilter)
 	fd.AddFilter("strip_html", func(s string) string {
-		// TODO this probably isn't sufficient
-		return regexp.MustCompile(`<.*?>`).ReplaceAllString(s, "")
+		return htmlTags.ReplaceAllString(htmlBlocks.ReplaceAllString(s, ""), "")
 	})
 	fd.AddFilter("strip_newlines", func(s string) string {
 		return strings.ReplaceAll(s, "\n", "")
