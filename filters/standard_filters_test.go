@@ -191,6 +191,9 @@ Liquid" | slice: 2, 4`, "quid"},
 	{"'a \t b' | split: ' ' | join: '-'", "a-b"},
 
 	{`"Have <em>you</em> read <strong>Ulysses</strong>?" | strip_html`, "Have you read Ulysses?"},
+	{"'<p\nclass=1>Ulysses</p>' | strip_html", "Ulysses"},
+	{`"a<!-- b > c -->d" | strip_html`, "ad"},
+	{`"a<script>alert(1)</script>b<style>p {}</style>c" | strip_html`, "abc"},
 	{`string_with_newlines | strip_newlines`, "Hellothere"},
 
 	{`"Ground control to Major Tom." | truncate: 20`, "Ground control to..."},
